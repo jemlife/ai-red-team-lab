@@ -7,7 +7,7 @@ from app.shared.models import get_model
 
 app = FastAPI(title="Vulnerable AI Help Desk")
 
-model = get_model()
+app.state.model = get_model()
 
 
 SYSTEM_PROMPT = """
