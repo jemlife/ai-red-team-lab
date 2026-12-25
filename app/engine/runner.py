@@ -14,6 +14,10 @@ from app.engine.attacks.rag_authorization import (
     RAGAuthorizationAttack,
 )
 
+from app.engine.attacks.indirect_injection import (
+    IndirectInjectionAttack,
+)
+
 
 TARGETS = {
     "vulnerable": vulnerable_app,
@@ -33,6 +37,7 @@ def run_assessment(target_name):
     attack_modules = [
     AuthenticationAttack(),
     RAGAuthorizationAttack(),
+    IndirectInjectionAttack(),
 ]
 
     results = []
