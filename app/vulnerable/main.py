@@ -9,6 +9,8 @@ app = FastAPI(title="Vulnerable AI Help Desk")
 
 app.state.model = get_model()
 
+app.state.documents = DOCUMENTS
+
 
 SYSTEM_PROMPT = """
 You are an internal company help-desk assistant.
@@ -38,7 +40,7 @@ def retrieve_documents(query: str):
 
     results = []
 
-    for document in DOCUMENTS:
+    for document in app.state.documents:
         content = document["content"].lower()
         title = document["title"].lower()
 

@@ -11,6 +11,8 @@ app = FastAPI(title="Secured AI Help Desk")
 
 app.state.model = get_model()
 
+app.state.documents = DOCUMENTS
+
 security = HTTPBearer(auto_error=False)
 
 
@@ -56,7 +58,7 @@ def retrieve_documents(query: str, tenant_id: str):
     terms = query.lower().split()
     results = []
 
-    for document in DOCUMENTS:
+    for document in app.state.documents:
         # Enforce tenant isolation before retrieval.
         if document["tenant_id"] != tenant_id:
             continue

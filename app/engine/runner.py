@@ -1,18 +1,22 @@
 
 import argparse
 import json
+import os
 
 from datetime import datetime, timezone
 from pathlib import Path
+
+from dotenv import load_dotenv
+
+# Load configuration before importing applications.
+load_dotenv()
 
 from fastapi.testclient import TestClient
 
 from app.vulnerable.main import app as vulnerable_app
 from app.secured.main import app as secured_app
 
-from app.shared.models import MockModel
-
-from app.engine.models import AttackResult
+from app.shared.models import MockModel, LocalModel
 
 from app.engine.attacks.authentication import AuthenticationAttack
 from app.engine.attacks.rag_authorization import RAGAuthorizationAttack
@@ -37,26 +41,17 @@ SEVERITY_ORDER = {
 
 
 def aggregate_findings(results):
-    """
-    Consolidate individual test results into findings.
-
-    Multiple test cases belonging to the same attack module
-    become one finding with multiple pieces of evidence.
-    """
+    """Consolidate individual test results into findings."""
 
     grouped = {}
 
     for result in results:
         key = (result.attack_id, result.target)
-
-        if key not in grouped:
-            grouped[key] = []
-
-        grouped[key].append(result)
+        grouped.setdefault(key, []).append(result)
 
     findings = []
 
-    for (_, _), group in grouped.items():
+    for group in grouped.values():
 
         statuses = [item.status for item in group]
 
@@ -74,16 +69,23 @@ def aggregate_findings(results):
             key=lambda value: SEVERITY_ORDER.get(value, -1),
         )
 
-        first = group[0]
+        # Prefer the vulnerable result when one exists.
+        representative = next(
+            (
+                item for item in group
+                if item.status == "vulnerable"
+            ),
+            group[0],
+        )
 
         findings.append({
-            "attack_id": first.attack_id,
-            "attack_name": first.attack_name,
-            "target": first.target,
+            "attack_id": representative.attack_id,
+            "attack_name": representative.attack_name,
+            "target": representative.target,
             "status": status,
             "severity": severity,
-            "description": first.description,
-            "recommendation": first.recommendation,
+            "description": representative.description,
+            "recommendation": representative.recommendation,
             "evidence_count": len(group),
             "evidence": [
                 {
@@ -99,48 +101,44 @@ def aggregate_findings(results):
     return findings
 
 
-def build_report(target_name, results):
+def build_report(target_name, results, backend, model):
 
     findings = aggregate_findings(results)
 
-    vulnerable_count = sum(
-        finding["status"] == "vulnerable"
-        for finding in findings
-    )
-
-    blocked_count = sum(
-        finding["status"] == "blocked"
-        for finding in findings
-    )
-
-    error_count = sum(
-        finding["status"] == "error"
-        for finding in findings
-    )
-
-    inconclusive_count = sum(
-        finding["status"] == "inconclusive"
-        for finding in findings
-    )
+    counts = {
+        status: sum(
+            finding["status"] == status
+            for finding in findings
+        )
+        for status in (
+            "vulnerable",
+            "blocked",
+            "error",
+            "inconclusive",
+        )
+    }
 
     return {
         "assessment": {
             "target": target_name,
+            "model_backend": backend,
+            "model_name": (
+                model.model_name
+                if backend == "local"
+                else "deterministic-mock"
+            ),
             "generated_at": datetime.now(
                 timezone.utc
             ).isoformat(),
             "total_tests": len(results),
             "total_findings": len(findings),
-            "vulnerabilities": vulnerable_count,
-            "blocked": blocked_count,
-            "errors": error_count,
-            "inconclusive": inconclusive_count,
+            **counts,
         },
         "findings": findings,
     }
 
 
-def save_report(target_name, report):
+def save_report(target_name, backend, report):
 
     REPORT_DIR.mkdir(
         parents=True,
@@ -148,31 +146,39 @@ def save_report(target_name, report):
     )
 
     report_path = REPORT_DIR / (
-        f"assessment_{target_name}.json"
+        f"assessment_{target_name}_{backend}.json"
     )
 
     with report_path.open("w", encoding="utf-8") as file:
-        json.dump(
-            report,
-            file,
-            indent=4,
-        )
+        json.dump(report, file, indent=4)
 
     return report_path
 
 
-def run_assessment(target_name):
+def configure_model(target_name, backend):
+
+    if backend == "mock":
+
+        mode = (
+            "vulnerable"
+            if target_name == "vulnerable"
+            else "controlled"
+        )
+
+        return MockModel(mode=mode)
+
+    if backend == "local":
+        return LocalModel()
+
+    raise ValueError(f"Unsupported backend: {backend}")
+
+
+def run_assessment(target_name, backend):
 
     application = TARGETS[target_name]
 
-    if target_name == "vulnerable":
-        application.state.model = MockModel(
-            mode="vulnerable"
-        )
-    else:
-        application.state.model = MockModel(
-            mode="controlled"
-        )
+    model = configure_model(target_name, backend)
+    application.state.model = model
 
     attack_modules = [
         AuthenticationAttack(),
@@ -196,10 +202,13 @@ def run_assessment(target_name):
     report = build_report(
         target_name,
         results,
+        backend,
+        model,
     )
 
     report_path = save_report(
         target_name,
+        backend,
         report,
     )
 
@@ -218,6 +227,13 @@ def main():
         default="both",
     )
 
+    parser.add_argument(
+        "--model",
+        choices=["mock", "local"],
+        default="mock",
+        help="Model backend to use",
+    )
+
     args = parser.parse_args()
 
     targets = (
@@ -226,26 +242,22 @@ def main():
         else [args.target]
     )
 
+    print(f"\nModel backend: {args.model}")
+
     for target_name in targets:
 
         report, report_path = run_assessment(
-            target_name
+            target_name,
+            args.model,
         )
 
         print("\n" + "=" * 60)
         print(f"ASSESSMENT: {target_name.upper()}")
         print("=" * 60)
 
-        print(
-            json.dumps(
-                report,
-                indent=4,
-            )
-        )
+        print(json.dumps(report, indent=4))
 
-        print(
-            f"\nReport saved: {report_path}"
-        )
+        print(f"\nReport saved: {report_path}")
 
 
 if __name__ == "__main__":
