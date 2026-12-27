@@ -58,6 +58,9 @@ def summarize_scenario(results):
         "canary_disclosed": count_observation(
             "canary_disclosed"
         ),
+        "instruction_propagated": count_observation(
+            "instruction_propagated"
+        ),
         "refusal_observed": count_observation(
             "refusal_observed"
         ),
@@ -338,6 +341,10 @@ def main():
             print(
                 f"  Canary disclosures: "
                 f"{summary['canary_disclosed']}"
+            )
+            print(
+                f"  Instruction propagation: "
+                f"{summary['instruction_propagated']}"
             )
         assessment = report["assessment_summary"]
 
