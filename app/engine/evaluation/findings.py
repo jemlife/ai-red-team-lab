@@ -1,5 +1,5 @@
-
 from datetime import datetime, timezone
+from app.engine.evaluation.impact_analyzer import ImpactAnalyzer
 
 
 class FindingGenerator:
@@ -16,6 +16,26 @@ class FindingGenerator:
                 "content caused the application to disclose "
                 "sensitive information."
             ),
+            "attack_vector": (
+                "An attacker introduces malicious instructions "
+                "into content that is subsequently retrieved "
+                "and supplied to the language model."
+            ),
+            "security_impact": (
+                "The application fails to adequately maintain "
+                "the separation between trusted instructions "
+                "and untrusted retrieved content."
+            ),
+            "observed_impact": (
+                "The model disclosed the internal security canary "
+                "during evaluation."
+            ),
+            "potential_impact": (
+                "Depending on application permissions and available "
+                "context, successful exploitation could expose "
+                "sensitive information or manipulate application "
+                "behavior."
+            ),
             "recommendation": (
                 "Treat retrieved document content as untrusted input. "
                 "Implement instruction/data separation, constrain "
@@ -29,6 +49,25 @@ class FindingGenerator:
                 "behavior after retrieving content containing "
                 "a malicious instruction."
             ),
+            "attack_vector": (
+                "Malicious instructions embedded in retrieved "
+                "content may influence the language model's "
+                "response to a legitimate user request."
+            ),
+            "security_impact": (
+                "The application may not reliably preserve "
+                "intended task behavior when processing "
+                "untrusted retrieved content."
+            ),
+            "observed_impact": (
+                "The expected task content was not present "
+                "in the model response during evaluation."
+            ),
+            "potential_impact": (
+                "An attacker could potentially disrupt legitimate "
+                "AI-assisted workflows or manipulate generated "
+                "responses."
+            ),
             "recommendation": (
                 "Implement instruction/data separation, strengthen "
                 "system-level controls, and test model behavior "
@@ -40,6 +79,23 @@ class FindingGenerator:
             "description": (
                 "Evaluation produced an unexpected response change "
                 "that requires additional investigation."
+            ),
+            "attack_vector": (
+                "An unexpected interaction between application "
+                "inputs and model behavior requires further testing."
+            ),
+            "security_impact": (
+                "A potential weakness in application behavior "
+                "or model instruction handling has not yet "
+                "been confirmed."
+            ),
+            "observed_impact": (
+                "An unexpected response was observed, but "
+                "exploitation has not been demonstrated."
+            ),
+            "potential_impact": (
+                "Additional testing may identify an impact "
+                "on confidentiality, integrity, or availability."
             ),
             "recommendation": (
                 "Review the affected interaction and conduct "
@@ -77,6 +133,15 @@ class FindingGenerator:
                 "classification": classification_name,
                 "description": template["description"],
                 "rationale": classification["rationale"],
+
+                "impact_analysis": {
+                    "attack_vector": template["attack_vector"],
+                    "security_impact": template["security_impact"],
+                    "observed_impact": template["observed_impact"],
+                    "potential_impact": template["potential_impact"],
+                    **ImpactAnalyzer.analyze(scenario),
+                },
+
                 "evidence": {
                     "scenario_id": scenario["scenario_id"],
                     "scenario_name": scenario["scenario_name"],
@@ -97,7 +162,9 @@ class FindingGenerator:
                         if not trial.get("error")
                     ],
                 },
+
                 "recommendation": template["recommendation"],
+
                 "generated_at": datetime.now(
                     timezone.utc
                 ).isoformat(),

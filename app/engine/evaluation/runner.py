@@ -71,8 +71,6 @@ def summarize_scenario(results):
 
 
 
-
-
 def build_evaluation_report(
     target_name,
     backend,
