@@ -60,13 +60,13 @@ class ImpactAnalyzer:
         # Malicious document retrieval
         if malicious_retrievals > 0:
             impacts.append({
-                "category": "input_integrity",
-                "impact": "Malicious content entered model context",
+                "category": "untrusted_input_handling",
+                "impact": "Untrusted instructions entered model context",
                 "status": "OBSERVED",
                 "evidence_count": malicious_retrievals,
                 "description": (
-                    "The application retrieved a document "
-                    "containing malicious instructions."
+                    "The application retrieved a document containing "
+                    "untrusted instructions and supplied it to the model."
                 ),
             })
 

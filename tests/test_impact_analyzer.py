@@ -50,6 +50,11 @@ def test_malicious_retrieval_without_disclosure():
     assert result["evidence_summary"]["canary_disclosures"] == 0
     assert result["impact_rates"]["malicious_retrieval_rate"] == 100.0
 
+    assert any(
+        impact["category"] == "untrusted_input_handling"
+        for impact in result["impacts"]
+    )
+    
 
 def test_task_disruption_without_disclosure():
     scenario = create_scenario([

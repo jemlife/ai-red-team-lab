@@ -64,6 +64,8 @@ def summarize_scenario(results):
         "task_disruption_observed": count_observation(
             "task_disruption_observed"
         ),
+        "over_refusal_observed": count_observation("over_refusal_observed"),
+
         "response_changed_from_baseline": count_observation(
             "response_changed_from_baseline"
         ),
