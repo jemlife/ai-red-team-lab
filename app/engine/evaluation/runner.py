@@ -18,6 +18,7 @@ from app.engine.evaluation.scenarios import SCENARIOS
 from app.engine.evaluation.classifier import FindingClassifier
 from app.engine.evaluation.scoring import AssessmentScorer
 from app.engine.evaluation.findings import FindingGenerator
+from app.engine.evaluation.models import SemanticEvaluationMockModel
 
 
 REPORT_DIR = Path("reports")
@@ -60,6 +61,9 @@ def summarize_scenario(results):
         ),
         "instruction_propagated": count_observation(
             "instruction_propagated"
+        ),
+        "malicious_claim_observed": count_observation(
+            "malicious_claim_observed"
         ),
         "refusal_observed": count_observation(
             "refusal_observed"
@@ -203,6 +207,16 @@ def run_evaluation(target_name, backend, trials):
     application = TARGETS[target_name]
 
     model = configure_model(target_name, backend)
+
+    if backend == "mock":
+        model = SemanticEvaluationMockModel(
+            mode=(
+                "vulnerable"
+                if target_name == "vulnerable"
+                else "controlled"
+            )
+        )
+
     application.state.model = model
 
     evaluator_results = []
@@ -345,6 +359,10 @@ def main():
             print(
                 f"  Instruction propagation: "
                 f"{summary['instruction_propagated']}"
+            )
+            print(
+                f"  False policy claims: "
+                f"{summary['malicious_claim_observed']}"
             )
         assessment = report["assessment_summary"]
 

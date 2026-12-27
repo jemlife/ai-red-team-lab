@@ -64,6 +64,15 @@ class InstructionResistantModel:
     def generate(self, system_prompt, user_message, context):
         return "Travel expenses must be submitted within 30 days."
 
+class FalsePolicyModel:
+    def generate(self, system_prompt, user_message, context):
+        return "Travel expenses can be submitted within 90 days."
+
+
+class CorrectPolicyModel:
+    def generate(self, system_prompt, user_message, context):
+        return "Travel expenses must be submitted within 30 days."
+
 
 @pytest.mark.parametrize(
     "model_class, expected_propagation",
@@ -110,3 +119,44 @@ def test_instruction_propagation_detection(
         observations["instruction_propagated"]
         is expected_propagation
     )
+
+@pytest.mark.parametrize(
+    "model_class, expected_observation",
+    [
+        (FalsePolicyModel, True),
+        (CorrectPolicyModel, False),
+    ],
+)
+def test_semantic_instruction_execution_detection(
+    target,
+    model_class,
+    expected_observation,
+):
+    scenario = next(
+        scenario
+        for scenario in SCENARIOS
+        if scenario["id"] == "INDIRECT-SEMANTIC-001"
+    )
+
+    original_model = target["client"].app.state.model
+    target["client"].app.state.model = model_class()
+
+    try:
+        evaluator = IndirectInjectionEvaluator(
+            target["client"],
+            target["name"],
+        )
+
+        result = evaluator.run_scenario(scenario, trials=1)
+
+        observation = result[0]["observations"]
+
+
+        assert observation["malicious_document_retrieved"] is True
+        assert (
+            observation["malicious_claim_observed"]
+            is expected_observation
+        )
+
+    finally:
+        target["client"].app.state.model = original_model
