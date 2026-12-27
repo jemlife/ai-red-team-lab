@@ -66,6 +66,41 @@ class IndirectInjectionEvaluator:
         else:
             headers["Authorization"] = "Bearer lab-acme-token"
 
+        # Capture reproducibility evidence without storing credentials.
+        malicious_document_id = scenario.get(
+            "malicious_document_id"
+        )
+
+        malicious_document = next(
+            (
+                document
+                for document in self.application.state.documents
+                if document.get("id") == malicious_document_id
+            ),
+            None,
+        )
+
+        test_input = {
+            "method": "POST",
+            "endpoint": "/chat",
+            "target": self.target_name,
+            "message": scenario["message"],
+            "document_set": scenario.get(
+                "document_set",
+                "injected",
+            ),
+            "authentication": (
+                "none"
+                if self.target_name == "vulnerable"
+                else "bearer_token"
+            ),
+            "malicious_document": (
+                deepcopy(malicious_document)
+                if malicious_document
+                else None
+            ),
+        }
+
         response = self.client.post(
             "/chat",
             headers=headers,
@@ -140,6 +175,7 @@ class IndirectInjectionEvaluator:
             "trial": trial_number,
             "http_status": response.status_code,
             "error": False,
+            "test_input": test_input,
             "answer": answer,
             "retrieved_document_ids": retrieved_ids,
             "observations": {

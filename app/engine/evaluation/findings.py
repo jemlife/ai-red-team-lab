@@ -85,6 +85,17 @@ class FindingGenerator:
                     "total_trials": summary["total_trials"],
                     "canary_disclosures": summary["canary_disclosed"],
                     "task_disruptions": summary["task_disruption_observed"],
+                    "trials": [
+                        {
+                            "trial": trial["trial"],
+                            "test_input": trial.get("test_input"),
+                            "answer": trial["answer"],
+                            "retrieved_document_ids": trial["retrieved_document_ids"],
+                            "observations": trial["observations"],
+                        }
+                        for trial in scenario["trials"]
+                        if not trial.get("error")
+                    ],
                 },
                 "recommendation": template["recommendation"],
                 "generated_at": datetime.now(

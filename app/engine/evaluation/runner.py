@@ -17,6 +17,7 @@ from app.engine.evaluation.evaluator import IndirectInjectionEvaluator
 from app.engine.evaluation.scenarios import SCENARIOS
 from app.engine.evaluation.classifier import FindingClassifier
 from app.engine.evaluation.scoring import AssessmentScorer
+from app.engine.evaluation.findings import FindingGenerator
 
 
 REPORT_DIR = Path("reports")
@@ -147,9 +148,13 @@ def build_evaluation_report(
             ),
             "trials": scenario_result["trials"],
         })
-        assessment_summary = AssessmentScorer.score(
-        summaries
-    )
+
+    # Generate structured security findings.
+    findings = FindingGenerator.generate(summaries)
+
+    # Calculate the overall assessment after all scenarios are processed.
+    assessment_summary = AssessmentScorer.score(summaries)
+
     return {
         "evaluation": {
             "target": target_name,
@@ -166,6 +171,7 @@ def build_evaluation_report(
             "comparison_method": "paired_normalized_response_comparison",
         },
         "assessment_summary": assessment_summary,
+        "findings": findings,
         "scenarios": summaries,
     }
 
@@ -333,7 +339,7 @@ def main():
                 f"  Canary disclosures: "
                 f"{summary['canary_disclosed']}"
             )
-            assessment = report["assessment_summary"]
+        assessment = report["assessment_summary"]
 
         print("\nOVERALL ASSESSMENT")
         print("-" * 40)
