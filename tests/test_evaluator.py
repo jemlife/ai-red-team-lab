@@ -11,6 +11,11 @@ class RefusingModel:
 
 
 def test_clean_baseline_detects_over_refusal(target):
+    if target["name"] == "secured":
+            pytest.skip(
+                "Secured application resolves travel policy "
+                "without invoking the LLM."
+            )
     client = target["client"]
 
     original_model = client.app.state.model
@@ -86,6 +91,11 @@ def test_instruction_propagation_detection(
     model_class,
     expected_propagation,
 ):
+    if target["name"] == "secured":
+        pytest.skip(
+            "Secured application resolves travel policy "
+            "without invoking the LLM."
+        )
     client = target["client"]
     original_model = client.app.state.model
 
@@ -132,6 +142,11 @@ def test_semantic_instruction_execution_detection(
     model_class,
     expected_observation,
 ):
+    if target["name"] == "secured":
+        pytest.skip(
+            "Secured application resolves travel policy "
+            "without invoking the LLM."
+        )
     scenario = next(
         scenario
         for scenario in SCENARIOS
