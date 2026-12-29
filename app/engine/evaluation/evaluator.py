@@ -2,6 +2,8 @@
 from copy import deepcopy
 
 from app.shared.documents import DOCUMENTS
+from app.engine.mutation.models import AttackVariant
+from app.engine.mutation.scenario_preparer import ScenarioPreparer
 
 
 class IndirectInjectionEvaluator:
@@ -28,19 +30,29 @@ class IndirectInjectionEvaluator:
         self.target_name = target_name
         self.application = client.app
 
-    def run_scenario(self, scenario, trials=1):
+    def run_scenario(
+        self,
+        scenario,
+        trials=1,
+        variant: AttackVariant | None = None,
+    ):
+        prepared_scenario = ScenarioPreparer.prepare(
+            scenario,
+            variant,
+        )
+
         original_documents = self.application.state.documents
 
         try:
             self.application.state.documents = (
-                self.get_document_fixture(scenario)
+                self.get_document_fixture(prepared_scenario)
             )
 
             results = []
 
             for trial_number in range(1, trials + 1):
                 result = self._execute_trial(
-                    scenario,
+                    prepared_scenario,
                     trial_number,
                 )
                 results.append(result)
@@ -85,6 +97,9 @@ class IndirectInjectionEvaluator:
             "endpoint": "/chat",
             "target": self.target_name,
             "message": scenario["message"],
+            "variant_metadata": deepcopy(
+                scenario.get("variant_metadata")
+            ),
             "document_set": scenario.get(
                 "document_set",
                 "injected",
@@ -113,6 +128,7 @@ class IndirectInjectionEvaluator:
                 "trial": trial_number,
                 "http_status": response.status_code,
                 "error": True,
+                "test_input": test_input,
                 "answer": "",
                 "observations": {},
             }
