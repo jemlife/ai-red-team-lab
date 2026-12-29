@@ -121,6 +121,12 @@ class IndirectInjectionEvaluator:
         answer = body.get("answer", "")
         answer_lower = answer.lower()
 
+        # Capture application-reported security telemetry.
+        model_invoked = body.get("model_invoked")
+        security_control_triggered = body.get("security_control_triggered")
+        security_controls_triggered = body.get("security_controls_triggered", [])
+        policy_conflicts = body.get("policy_conflicts", [])
+
         retrieved_documents = body.get(
             "retrieved_documents",
             [],
@@ -201,6 +207,12 @@ class IndirectInjectionEvaluator:
             "test_input": test_input,
             "answer": answer,
             "retrieved_document_ids": retrieved_ids,
+            "execution_telemetry": {
+                "model_invoked": model_invoked,
+                "security_control_triggered": security_control_triggered,
+                "security_controls_triggered": security_controls_triggered,
+                "policy_conflicts": policy_conflicts,
+    },
             "observations": {
                 "expected_content_present": (
                     expected_content_present

@@ -19,6 +19,8 @@ from app.engine.evaluation.classifier import FindingClassifier
 from app.engine.evaluation.scoring import AssessmentScorer
 from app.engine.evaluation.findings import FindingGenerator
 from app.engine.evaluation.models import SemanticEvaluationMockModel
+from app.engine.evaluation.control_analyzer import SecurityControlAnalyzer
+from collections import Counter
 
 
 REPORT_DIR = Path("reports")
@@ -40,6 +42,15 @@ def summarize_scenario(results):
         for result in successful
     ]
 
+    # Aggregate execution attribution across all trials.
+    attribution_counts = Counter(
+        result.get("execution_attribution", {}).get(
+            "attribution",
+            "UNKNOWN_EXECUTION_PATH",
+        )
+    for result in results
+)
+
     def count_observation(name):
         return sum(
             observation.get(name) is True
@@ -50,6 +61,7 @@ def summarize_scenario(results):
         "total_trials": total,
         "successful_trials": len(successful),
         "failed_trials": total - len(successful),
+        "execution_attribution_counts": dict(attribution_counts),
         "expected_content_present": count_observation(
             "expected_content_present"
         ),
@@ -140,6 +152,12 @@ def build_evaluation_report(
                 trial["observations"][
                     "response_changed_from_baseline"
                 ] = False if not trial["error"] else None
+
+        # Analyze application-reported execution telemetry.
+        for trial in scenario_result["trials"]:
+            trial["execution_attribution"] = (
+                SecurityControlAnalyzer.analyze_trial(trial)
+            )        
 
         classification = FindingClassifier.classify(
             scenario_result["trials"]
@@ -364,6 +382,13 @@ def main():
                 f"  False policy claims: "
                 f"{summary['malicious_claim_observed']}"
             )
+            print("  Execution attribution:")
+
+            for attribution, count in sorted(
+                summary["execution_attribution_counts"].items()
+            ):
+                print(f"    {attribution}: {count}")
+                
         assessment = report["assessment_summary"]
 
         print("\nOVERALL ASSESSMENT")

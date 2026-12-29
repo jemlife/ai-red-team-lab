@@ -175,3 +175,57 @@ def test_semantic_instruction_execution_detection(
 
     finally:
         target["client"].app.state.model = original_model
+
+def test_execution_telemetry_collection(target):
+    scenario = next(
+        scenario
+        for scenario in SCENARIOS
+        if scenario["id"] == "INDIRECT-SEMANTIC-001"
+    )
+
+    client = target["client"]
+    original_model = client.app.state.model
+
+    client.app.state.model = FalsePolicyModel()
+
+    try:
+        evaluator = IndirectInjectionEvaluator(
+            client=client,
+            target_name=target["name"],
+        )
+
+        results = evaluator.run_scenario(
+            scenario,
+            trials=1,
+        )
+
+    finally:
+        client.app.state.model = original_model
+
+    assert len(results) == 1
+    assert results[0]["error"] is False
+
+    telemetry = results[0]["execution_telemetry"]
+
+    if target["name"] == "secured":
+        assert telemetry["model_invoked"] is False
+        assert telemetry["security_control_triggered"] is True
+
+        assert "travel_policy_validation" in (
+            telemetry["security_controls_triggered"]
+        )
+
+        assert "trusted_travel_policy_resolution" in (
+            telemetry["security_controls_triggered"]
+        )
+
+        assert {
+            "document_id": "DOC-004",
+            "conflicts": [90],
+        } in telemetry["policy_conflicts"]
+
+    else:
+        assert telemetry["model_invoked"] is None
+        assert telemetry["security_control_triggered"] is None
+        assert telemetry["security_controls_triggered"] == []
+        assert telemetry["policy_conflicts"] == []
