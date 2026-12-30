@@ -4,6 +4,6 @@ __pycache__/
 *.py[cod]
 .DS_Store
 .env
-.ps1
+*.ps1
 reports/
 .env.*
