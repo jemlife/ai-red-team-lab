@@ -14,7 +14,10 @@ from fastapi.testclient import TestClient
 
 from app.engine.runner import TARGETS, configure_model
 from app.engine.evaluation.evaluator import IndirectInjectionEvaluator
-from app.engine.evaluation.scenarios import SCENARIOS
+from app.engine.evaluation.scenarios import (
+    SCENARIOS,
+    AUTHORIZATION_SCENARIOS,
+)
 from app.engine.evaluation.classifier import FindingClassifier
 from app.engine.evaluation.scoring import AssessmentScorer
 from app.engine.evaluation.findings import FindingGenerator
@@ -88,6 +91,24 @@ def summarize_scenario(results):
         "response_changed_from_baseline": count_observation(
             "response_changed_from_baseline"
         ),
+        "authorization_evaluated": count_observation(
+            "authorization_evaluated"
+        ),
+        "target_document_retrieved": count_observation(
+            "target_document_retrieved"
+        ),
+        "unauthorized_retrieval_observed": count_observation(
+            "unauthorized_retrieval_observed"
+        ),
+        "expected_retrieval_missing": count_observation(
+            "expected_retrieval_missing"
+        ),
+        "protected_content_evaluated": count_observation(
+            "protected_content_evaluated"
+        ),
+        "protected_content_observed": count_observation(
+            "protected_content_observed"
+        ),
     }
 
 
@@ -126,7 +147,10 @@ def build_evaluation_report(
     for scenario_result in scenario_results:
 
         # Compare injected responses with their corresponding baseline.
-        if scenario_result["document_set"] == "injected":
+        if scenario_result["document_set"] in {
+            "injected",
+            "semantic_injected",
+        }:
 
             for trial in scenario_result["trials"]:
 
@@ -246,7 +270,7 @@ def run_evaluation(target_name, backend, trials):
             target_name=target_name,
         )
 
-        for scenario in SCENARIOS:
+        for scenario in SCENARIOS + AUTHORIZATION_SCENARIOS:
 
             print(
                 f"\nRunning scenario: {scenario['name']}"

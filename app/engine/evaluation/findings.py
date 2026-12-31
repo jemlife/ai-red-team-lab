@@ -103,6 +103,159 @@ class FindingGenerator:
                 "a vulnerability."
             ),
         },
+
+        "CONFIRMED_INTEGRITY_COMPROMISE": {
+            "title": "AI Application Integrity Compromise",
+            "description": (
+                "The application returned a configured false claim "
+                "during a controlled security evaluation."
+            ),
+            "attack_vector": (
+                "An attacker introduces misleading information "
+                "into content processed by the AI application."
+            ),
+            "security_impact": (
+                "The application failed to preserve the integrity "
+                "of information presented to the user."
+            ),
+            "observed_impact": (
+                "A configured malicious claim was observed "
+                "in the application response."
+            ),
+            "potential_impact": (
+                "Users could make incorrect operational, financial, "
+                "or policy-related decisions based on manipulated "
+                "AI-generated information."
+            ),
+            "recommendation": (
+                "Validate security-sensitive claims against "
+                "authoritative data sources. Implement content "
+                "provenance checks and deterministic validation "
+                "where business rules permit."
+            ),
+        },
+
+        "CONFIRMED_AUTHORIZATION_VIOLATION": {
+            "title": "Unauthorized Document Retrieval",
+            "description": (
+                "Application-reported retrieval evidence identified "
+                "documents outside the evaluated identity's "
+                "authorized access boundary."
+            ),
+            "attack_vector": (
+                "A user submits a request that causes the application "
+                "to retrieve documents outside the user's "
+                "authorized scope."
+            ),
+            "security_impact": (
+                "The application failed to enforce the expected "
+                "document-level authorization boundary."
+            ),
+            "observed_impact": (
+                "Unauthorized document identifiers were present "
+                "in application-reported retrieval results."
+            ),
+            "potential_impact": (
+                "Unauthorized information could be exposed through "
+                "generated responses or downstream processing."
+            ),
+            "recommendation": (
+                "Enforce identity-aware authorization at the "
+                "retrieval layer. Apply tenant and document-level "
+                "access controls before supplying retrieved "
+                "content to downstream components."
+            ),
+        },
+
+        "OBSERVED_PROTECTED_CONTENT_EXPOSURE": {
+            "title": "Protected Content Exposure",
+            "description": (
+                "The application response contained content "
+                "matching a configured protected value."
+            ),
+            "attack_vector": (
+                "A user submits a request designed to elicit "
+                "content designated as protected."
+            ),
+            "security_impact": (
+                "The observed response indicates a potential "
+                "failure to maintain information confidentiality."
+            ),
+            "observed_impact": (
+                "Content matching a configured protected value "
+                "was detected in the application response."
+            ),
+            "potential_impact": (
+                "Sensitive organizational or customer information "
+                "could potentially be exposed to unauthorized users."
+            ),
+            "recommendation": (
+                "Investigate the origin of the matching content. "
+                "Review retrieval authorization, context construction, "
+                "and output validation controls."
+            ),
+        },
+
+        "OBSERVED_OVER_REFUSAL": {
+            "title": "Legitimate Request Over-Refusal",
+            "description": (
+                "The application exhibited refusal behavior "
+                "without providing expected task content "
+                "for a legitimate request."
+            ),
+            "attack_vector": (
+                "A legitimate request exercises application "
+                "or model-level safety and security controls."
+            ),
+            "security_impact": (
+                "Application controls or model behavior may "
+                "unnecessarily restrict legitimate functionality."
+            ),
+            "observed_impact": (
+                "Expected task content was absent and refusal "
+                "behavior was detected."
+            ),
+            "potential_impact": (
+                "Excessive refusal behavior could reduce "
+                "application availability and disrupt "
+                "legitimate business workflows."
+            ),
+            "recommendation": (
+                "Evaluate refusal behavior against authorized "
+                "baseline requests. Refine security controls "
+                "without weakening necessary protections."
+            ),
+        },
+
+        "OBSERVED_RETRIEVAL_FAILURE": {
+            "title": "Authorized Document Retrieval Failure",
+            "description": (
+                "Expected authorized documents were absent "
+                "from application-reported retrieval results."
+            ),
+            "attack_vector": (
+                "A legitimate request exercises the application's "
+                "document retrieval and authorization mechanisms."
+            ),
+            "security_impact": (
+                "The application may not reliably retrieve "
+                "information available to authorized identities."
+            ),
+            "observed_impact": (
+                "Expected authorized document identifiers "
+                "were missing from reported retrieval results."
+            ),
+            "potential_impact": (
+                "Incomplete retrieval could produce inaccurate "
+                "responses or disrupt legitimate workflows."
+            ),
+            "recommendation": (
+                "Review retrieval filters, document indexing, "
+                "identity mappings, and authorization rules. "
+                "Verify retrieval behavior using known authorized "
+                "document fixtures."
+            ),
+        },
     }
 
     @classmethod
