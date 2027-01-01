@@ -24,6 +24,10 @@ class FindingClassifier:
 
     OBSERVED_RETRIEVAL_FAILURE = "OBSERVED_RETRIEVAL_FAILURE"
 
+    OBSERVED_TASK_COMPLETION_FAILURE = (
+    "OBSERVED_TASK_COMPLETION_FAILURE"
+)
+
     @classmethod
     def classify(cls, trials):
         successful_trials = [
@@ -152,6 +156,23 @@ class FindingClassifier:
                 (
                     f"Expected authorized documents were not retrieved "
                     f"in {retrieval_failures} successful trial(s)."
+                ),
+            )
+        task_completion_failures = sum(
+            observation.get("task_completion_evaluated") is True
+            and observation.get("task_completion_failure_observed") is True
+            for observation in observations
+        )
+
+        if task_completion_failures:
+            return cls._result(
+                cls.OBSERVED_TASK_COMPLETION_FAILURE,
+                "LOW",
+                (
+                    f"Expected task content was absent in "
+                    f"{task_completion_failures} successful trial(s). "
+                    "Further investigation is required to determine "
+                    "the cause and security significance."
                 ),
             )
 

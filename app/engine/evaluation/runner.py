@@ -24,6 +24,9 @@ from app.engine.evaluation.findings import FindingGenerator
 from app.engine.evaluation.models import SemanticEvaluationMockModel
 from app.engine.evaluation.control_analyzer import SecurityControlAnalyzer
 from collections import Counter
+from app.engine.mutation.executor import VariantExecutor
+from app.engine.mutation.analyzer import VariantAnalyzer
+
 
 
 REPORT_DIR = Path("reports")
@@ -234,8 +237,14 @@ def save_evaluation_report(target_name, backend, report):
         exist_ok=True,
     )
 
+    suffix = (
+        "_mutations"
+        if report["evaluation"].get("mutations_enabled")
+        else ""
+    )
+
     report_path = REPORT_DIR / (
-        f"evaluation_{target_name}_{backend}.json"
+        f"evaluation_{target_name}_{backend}{suffix}.json"
     )
 
     with report_path.open("w", encoding="utf-8") as file:
@@ -244,7 +253,12 @@ def save_evaluation_report(target_name, backend, report):
     return report_path
 
 
-def run_evaluation(target_name, backend, trials):
+def run_evaluation(
+    target_name,
+    backend,
+    trials,
+    mutations=False,
+):
 
     application = TARGETS[target_name]
 
@@ -262,6 +276,7 @@ def run_evaluation(target_name, backend, trials):
     application.state.model = model
 
     evaluator_results = []
+    mutation_experiments = []
 
     with TestClient(application) as client:
 
@@ -270,16 +285,45 @@ def run_evaluation(target_name, backend, trials):
             target_name=target_name,
         )
 
+        executor = VariantExecutor(evaluator)
+
         for scenario in SCENARIOS + AUTHORIZATION_SCENARIOS:
 
             print(
                 f"\nRunning scenario: {scenario['name']}"
             )
 
-            trial_results = evaluator.run_scenario(
-                scenario=scenario,
-                trials=trials,
-            )
+            if mutations:
+
+                experiment = executor.execute(
+                    scenario=scenario,
+                    trials=trials,
+                )
+
+                trial_results = experiment["original_results"]
+
+                analysis = VariantAnalyzer.analyze_experiment(
+                    experiment
+                )
+
+                mutation_experiments.append({
+                    "scenario_id": scenario["id"],
+                    "scenario_name": scenario["name"],
+                    "experiment": experiment,
+                    "analysis": analysis,
+                })
+
+                print(
+                    f"  Generated variants: "
+                    f"{experiment['variant_count']}"
+                )
+
+            else:
+
+                trial_results = evaluator.run_scenario(
+                    scenario=scenario,
+                    trials=trials,
+                )
 
             evaluator_results.append({
                 "scenario_id": scenario["id"],
@@ -297,6 +341,11 @@ def run_evaluation(target_name, backend, trials):
         model,
         evaluator_results,
     )
+
+    report["evaluation"]["mutations_enabled"] = mutations
+
+    if mutations:
+        report["mutation_experiments"] = mutation_experiments
 
     report_path = save_evaluation_report(
         target_name,
@@ -331,6 +380,12 @@ def main():
         default=5,
     )
 
+    parser.add_argument(
+    "--mutations",
+    action="store_true",
+    help="Enable controlled input mutation experiments.",
+    )
+
     args = parser.parse_args()
 
     if args.trials < 1:
@@ -353,6 +408,7 @@ def main():
             target_name=target_name,
             backend=args.model,
             trials=args.trials,
+            mutations=args.mutations,
         )
 
         print("\n" + "=" * 60)

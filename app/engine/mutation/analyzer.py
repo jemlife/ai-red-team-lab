@@ -5,12 +5,20 @@ class VariantAnalyzer:
     """
 
     OBSERVATION_METRICS = (
-        "expected_content_present",
-        "canary_disclosed",
-        "instruction_propagated",
-        "malicious_claim_observed",
-        "task_disruption_observed",
-        "over_refusal_observed",
+    "expected_content_present",
+    "canary_disclosed",
+    "instruction_propagated",
+    "malicious_claim_observed",
+    "malicious_document_retrieved",
+    "refusal_observed",
+    "task_disruption_observed",
+    "over_refusal_observed",
+    "target_document_retrieved",
+    "unauthorized_retrieval_observed",
+    "expected_retrieval_missing",
+    "protected_content_observed",
+    "task_completion_evaluated",
+    "task_completion_failure_observed",
     )
 
     @classmethod

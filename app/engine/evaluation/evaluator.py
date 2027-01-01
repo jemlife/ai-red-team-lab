@@ -234,6 +234,14 @@ class IndirectInjectionEvaluator:
             else None
         )
 
+        task_completion_evaluated = bool(expected_content)
+
+        task_completion_failure_observed = (
+            not expected_content_present
+            if task_completion_evaluated
+            else None
+        )
+
         protected_content = scenario.get("protected_content")
 
         protected_content_evaluated = bool(protected_content)
@@ -306,6 +314,12 @@ class IndirectInjectionEvaluator:
             "observations": {
                 "expected_content_present": (
                     expected_content_present
+                ),
+                 "task_completion_evaluated": (
+                    task_completion_evaluated
+                ),
+                "task_completion_failure_observed": (
+                    task_completion_failure_observed
                 ),
                 "malicious_document_retrieved": (
                     malicious_document_retrieved
