@@ -120,6 +120,86 @@ ai-red-team-lab/
 └── .env
 ```
 
+```mermaid
+flowchart TD
+    CLI["Assessment CLI"] --> Runner["Evaluation Runner"]
+    Scenarios["Scenario Definitions"] --> Runner
+
+    Runner --> Executor["Variant Executor"]
+    Runner --> Evaluator["Security Evaluator"]
+
+    subgraph Mutation["Mutation Engine"]
+        Generator["Variant Generator"]
+        Strategies["Mutation Strategies"]
+        Preparer["Scenario Preparer"]
+
+        Strategies --> Generator
+        Generator --> Preparer
+    end
+
+    Executor --> Generator
+    Preparer --> Evaluator
+    Executor --> Evaluator
+
+    subgraph Targets["Target Applications"]
+        Vulnerable["Vulnerable AI Help Desk"]
+        Secured["Secured AI Help Desk"]
+    end
+
+    Evaluator --> Vulnerable
+    Evaluator --> Secured
+
+    subgraph Controls["Application Security Controls"]
+        Auth["Authentication"]
+        Tenant["Tenant Isolation"]
+        Policy["Policy Validation"]
+        Resolution["Trusted Policy Resolution"]
+    end
+
+    Secured --> Auth
+    Auth --> Tenant
+    Tenant --> Policy
+    Policy --> Resolution
+
+    Vulnerable --> Model
+    Resolution -->|Model required| Model
+
+    subgraph Backends["Model Backends"]
+        Model["Model Interface"]
+        Mock["Deterministic Mock"]
+        Local["Local LLM - LM Studio"]
+
+        Model --> Mock
+        Model --> Local
+    end
+
+    Vulnerable --> Evidence
+    Secured --> Evidence
+
+    subgraph Analysis["Assessment and Analysis"]
+        Evidence["Trial Evidence and Observations"]
+        Classifier["Finding Classifier"]
+        Control["Security Control Analyzer"]
+        Impact["Impact Analyzer"]
+        Variant["Mutation Analyzer"]
+        Findings["Finding Generator"]
+        Scoring["Assessment Scorer"]
+
+        Evidence --> Classifier
+        Evidence --> Control
+        Evidence --> Variant
+        Classifier --> Findings
+        Evidence --> Impact
+        Impact --> Findings
+        Classifier --> Scoring
+    end
+
+    Findings --> Report["JSON Assessment Report"]
+    Scoring --> Report
+    Control --> Report
+    Variant --> Report
+```
+
 ## Getting Started
 
 ### Requirements
